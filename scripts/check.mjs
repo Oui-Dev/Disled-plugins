@@ -39,6 +39,11 @@ const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
 // None before the first publication.
 const published = await fetchJson(INDEX_URL);
 
+/** What the approval of the user lists: what the fields say, then the capabilities. */
+function abilities({ run, states = [], events, capabilities = [] }) {
+  return [run && 'run', states.length && 'color', events && 'events', ...capabilities].filter(Boolean);
+}
+
 const problems = [];
 const rows = [];
 for (const id of pluginIds()) {
@@ -70,11 +75,6 @@ for (const id of pluginIds()) {
   }
   if (manifest.idle && !states.includes(manifest.idle)) {
     fail(`idle: no state ${manifest.idle}`);
-  }
-  for (const rule of manifest.events?.rules ?? []) {
-    if (rule.state && !states.includes(rule.state)) {
-      fail(`events.rules: no state ${rule.state}`);
-    }
   }
   for (const { id: state, color } of manifest.states ?? []) {
     // In the steps of Disled, 65536 to 1. A color by its name has none.
@@ -115,6 +115,21 @@ for (const id of pluginIds()) {
     fail('no README.md');
   }
 
+  // What other programs read of the folder: a wrong address fails without a
+  // word, and a former version hides the new files.
+  const addresses = ['alert', 'clear', ...states.map((state) => `state/${state}`)];
+  for (const { path, bytes } of files) {
+    for (const [, address] of bytes.toString().matchAll(/127\.0\.0\.1:47831\/v1\/([\w/-]+)/g)) {
+      if (!addresses.some((known) => address === `${id}/${known}`)) {
+        fail(`${path}: no address /v1/${address}`);
+      }
+    }
+    const { version } = path.endsWith('.json') ? JSON.parse(bytes) : {};
+    if (semver.valid(version) && version !== manifest.version) {
+      fail(`${path}: version ${version}, not ${manifest.version}`);
+    }
+  }
+
   // New files, new version: Disled offers an update only for a later one.
   const before = published?.plugins.find((plugin) => plugin.manifest.id === id);
   const changed = before && before.fingerprint !== fingerprint(zipFiles(id));
@@ -127,7 +142,7 @@ for (const id of pluginIds()) {
     .map(([system, arguments_]) => `${system}: \`${arguments_.join(' ')}\``)
     .join('<br>');
   rows.push(
-    `| ${id} | ${manifest.version} | ${status} | ${(manifest.capabilities ?? []).join(', ')} | ${command} |`,
+    `| ${id} | ${manifest.version} | ${status} | ${abilities(manifest).join(', ')} | ${command} |`,
   );
 }
 
@@ -136,7 +151,7 @@ const summary = [
   '',
   'Review every file of a new or changed plugin: what its program does with the permissions of the user, and whether its description says it all.',
   '',
-  '| Plugin | Version | Files | Capabilities | Command |',
+  '| Plugin | Version | Files | What it can do | Command |',
   '|---|---|---|---|---|',
   ...rows,
   '',

@@ -1,0 +1,16 @@
+{
+  "name": "disled",
+  "description": "The Claude Code side of the Disled plugin.",
+  "owner": { "name": "The Disled contributors" },
+  "plugins": [
+    {
+      "name": "disled",
+      "description": "Shows on a Disled lamp whether Claude Code works, waits for you or is done.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/Oui-Dev/Disled-plugins.git",
+        "path": "plugins/claude-code"
+      }
+    }
+  ]
+}
