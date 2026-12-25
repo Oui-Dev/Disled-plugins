@@ -13,9 +13,9 @@ import { zipSync } from 'fflate';
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const PLUGINS = join(ROOT, 'plugins');
-/** The schema of the manifests, from Disled, which a test keeps true to the app. */
+/** The schema of the manifests, which Disled writes from its own reader. */
 export const SCHEMA_URL =
-  'https://raw.githubusercontent.com/Oui-Dev/Disled/main/docs/plugins/plugin.schema.json';
+  'https://raw.githubusercontent.com/Oui-Dev/Disled/main/docs/plugins/plugin-3.schema.json';
 /** The index that the catalog publishes, which Disled reads. */
 export const INDEX_URL = 'https://oui-dev.github.io/Disled-plugins/index.json';
 /** The license of every plugin, which each zip carries. */

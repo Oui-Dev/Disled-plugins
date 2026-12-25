@@ -1,0 +1,22 @@
+{
+  "name": "disled",
+  "version": "3.0.0",
+  "description": "Shows on a Disled lamp whether Claude Code works, waits for you or is done.",
+  "author": { "name": "The Disled contributors" },
+  "homepage": "https://github.com/Oui-Dev/Disled-plugins/tree/main/plugins/claude-code",
+  "license": "MIT",
+  "network": { "hosts": ["127.0.0.1"] },
+  "engines": { "claude-code": ">=2.1.335" },
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/event.sh\" 'http://127.0.0.1:47831/v1/claude-code/state/working'", "async": true }] }],
+    "PostToolBatch": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/event.sh\" 'http://127.0.0.1:47831/v1/claude-code/state/working'", "async": true }] }],
+    "ElicitationResult": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/event.sh\" 'http://127.0.0.1:47831/v1/claude-code/state/working'", "async": true }] }],
+    "PermissionRequest": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/event.sh\" 'http://127.0.0.1:47831/v1/claude-code/state/waiting?alert'", "async": true }] }],
+    "Elicitation": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/event.sh\" 'http://127.0.0.1:47831/v1/claude-code/state/waiting?alert'", "async": true }] }],
+    "StopFailure": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/event.sh\" 'http://127.0.0.1:47831/v1/claude-code/state/waiting?alert'", "async": true }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/event.sh\" 'http://127.0.0.1:47831/v1/claude-code/clear'", "async": true }] }],
+    "Interrupt": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/event.sh\" 'http://127.0.0.1:47831/v1/claude-code/clear'", "async": true }] }],
+    "SubagentStop": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/event.sh\" 'http://127.0.0.1:47831/v1/claude-code/clear'", "async": true }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/event.sh\" 'http://127.0.0.1:47831/v1/claude-code/clear'" }] }]
+  }
+}
