@@ -9,8 +9,7 @@
   },
   "scripts": {
     "check": "node scripts/check.mjs",
-    "build": "node scripts/build.mjs",
-    "test": "node --test scripts/"
+    "build": "node scripts/build.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1",

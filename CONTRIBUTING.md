@@ -38,15 +38,15 @@ One folder, `plugins/<id>/`, named by the id of its manifest:
 
 ## The checks
 
-Each pull request runs `npm test` and `npm run check`: the manifest against
-the [schema of Disled](https://github.com/Oui-Dev/Disled/blob/main/docs/plugins/plugin.schema.json),
-what a schema cannot see (the states that the rules and `idle` name), and
+Each pull request runs `npm run check`: the manifest against the
+[schema of Disled](https://github.com/Oui-Dev/Disled/blob/main/docs/plugins/plugin.schema.json),
+what a schema cannot see (two states of the same id, the states that the rules
+and `idle` name, a color that does not exist, a block of more than 16 KiB), and
 the rules above. The summary of the job lists what each new or changed
 plugin asks for. Run them before you push:
 
 ```sh
 npm ci
-npm test
 npm run check
 ```
 

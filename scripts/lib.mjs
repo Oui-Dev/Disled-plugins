@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 The Disled contributors
 
 // What the check and the build share: the plugins of the repository, their
-// files as their zip holds them, the fingerprint that Disled computes for
-// its approval, and the zip itself.
+// files as their zip holds them, the fingerprint that tells whether these
+// changed, and the zip itself.
 
 import { createHash } from 'node:crypto';
-import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { zipSync } from 'fflate';
@@ -20,6 +20,8 @@ export const SCHEMA_URL =
 export const INDEX_URL = 'https://oui-dev.github.io/Disled-plugins/index.json';
 /** The license of every plugin, which each zip carries. */
 const LICENSE = 'LICENSE';
+/** What the Finder and the Explorer write in the folders that they show, which Disled ignores too. */
+const IGNORED = ['.DS_Store', 'Thumbs.db', 'desktop.ini'];
 
 /** The ids of the plugins: the folders of plugins/. */
 export function pluginIds() {
@@ -36,12 +38,12 @@ export function folderFiles(id) {
     for (const entry of readdirSync(folder, { withFileTypes: true })) {
       const path = prefix ? `${prefix}/${entry.name}` : entry.name;
       const full = join(folder, entry.name);
-      if (lstatSync(full).isSymbolicLink()) {
+      if (entry.isSymbolicLink()) {
         throw new Error(`${id}: ${path} is a link, which Disled refuses`);
       }
       if (entry.isDirectory()) {
         walk(full, path);
-      } else {
+      } else if (!IGNORED.includes(entry.name)) {
         files.push({ path, bytes: readFileSync(full) });
       }
     }
@@ -62,9 +64,9 @@ export function sha256(bytes) {
 }
 
 /**
- * The fingerprint that Disled computes for the approval: the SHA-256 of one
- * line per file, sorted by path, made of the path, a NUL, the size, a NUL,
- * the SHA-256 of the content and a newline (Disled: docs/plugins/README.md).
+ * What tells whether the files changed since the publication: the SHA-256
+ * of one line per file, sorted by path, made of the path, a NUL, the size,
+ * a NUL, the SHA-256 of the content and a newline.
  */
 export function fingerprint(files) {
   const list = createHash('sha256');
@@ -93,9 +95,12 @@ export function manifestOf(files) {
   return JSON.parse(file.bytes.toString('utf8'));
 }
 
-/** A JSON document of the network, none when it cannot be reached. */
+/** A JSON document of the network, null when its server has none (404). */
 export async function fetchJson(url) {
   const response = await fetch(url, { headers: { 'User-Agent': 'disled-plugins-ci' } });
+  if (response.status === 404) {
+    return null;
+  }
   if (!response.ok) {
     throw new Error(`${url}: ${response.status}`);
   }
