@@ -25,14 +25,19 @@ import {
 const RUNTIMES = ['node', 'deno', 'bun', 'python3', 'python', 'pwsh'];
 const MAX_FILES = 200;
 const MAX_BYTES = 1024 * 1024;
+/** The block of an installation note, as Disled shows it. */
+const MAX_BLOCK = 16 * 1024;
 
 // SCHEMA_FILE checks against the schema of a clone of Disled instead.
 const schema = process.env.SCHEMA_FILE
   ? JSON.parse(readFileSync(process.env.SCHEMA_FILE, 'utf8'))
   : await fetchJson(SCHEMA_URL);
+if (!schema) {
+  throw new Error(`no schema at ${SCHEMA_URL}`);
+}
 const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
 // None before the first publication.
-const published = await fetchJson(INDEX_URL).catch(() => null);
+const published = await fetchJson(INDEX_URL);
 
 const problems = [];
 const rows = [];
@@ -49,14 +54,16 @@ for (const id of pluginIds()) {
   }
 
   if (!validate(manifest)) {
-    for (const error of validate.errors ?? []) {
+    for (const error of validate.errors) {
       fail(`plugin.json${error.instancePath} ${error.message}`);
     }
+    // The checks below trust the shape of the manifest.
+    continue;
   }
   if (manifest.id !== id) {
     fail(`the id ${manifest.id} is not the name of its folder`);
   }
-  // The links between fields, which Disled checks and a schema cannot.
+  // What Disled checks and a schema cannot.
   const states = (manifest.states ?? []).map((state) => state.id);
   if (new Set(states).size !== states.length) {
     fail('two states have the same id');
@@ -69,11 +76,23 @@ for (const id of pluginIds()) {
       fail(`events.rules: no state ${rule.state}`);
     }
   }
+  for (const { id: state, color } of manifest.states ?? []) {
+    // In the steps of Disled, 65536 to 1. A color by its name has none.
+    const [x, y] = [color.x, color.y].map((value) => Math.round(value * 65536));
+    if (y === 0 || x + y > 65536) {
+      fail(`${state}: no color has x ${color.x} and y ${color.y}`);
+    }
+  }
+  const block = manifest.note?.block ?? '';
+  const text = typeof block === 'string' ? block : JSON.stringify(block, null, 2);
+  if (Buffer.byteLength(text) > MAX_BLOCK) {
+    fail(`note.block: ${Buffer.byteLength(text)} bytes, past 16 KiB`);
+  }
 
   // Sources only, which the review reads in full.
   for (const [system, command] of Object.entries(manifest.run ?? {})) {
-    if (!RUNTIMES.includes(command?.[0])) {
-      fail(`run.${system}: ${command?.[0]} is none of ${RUNTIMES.join(', ')}`);
+    if (!RUNTIMES.includes(command[0])) {
+      fail(`run.${system}: ${command[0]} is none of ${RUNTIMES.join(', ')}`);
     }
   }
   let bytes = 0;
@@ -97,9 +116,9 @@ for (const id of pluginIds()) {
   }
 
   // New files, new version: Disled offers an update only for a later one.
-  const before = published?.plugins?.find((plugin) => plugin.manifest?.id === id);
+  const before = published?.plugins.find((plugin) => plugin.manifest.id === id);
   const changed = before && before.fingerprint !== fingerprint(zipFiles(id));
-  if (changed && semver.valid(manifest.version) && !semver.gt(manifest.version, before.manifest.version)) {
+  if (changed && !semver.gt(manifest.version, before.manifest.version)) {
     fail(`its files changed: raise its version above ${before.manifest.version}`);
   }
 
