@@ -3,9 +3,9 @@
 
 // Builds what GitHub Pages publishes, in dist/: a zip a plugin, named by its
 // id and version, and index.json, which the publish workflow then signs with
-// the catalog key. For each plugin, the index gives its manifest, and the
-// size, the SHA-256 and the fingerprint that Disled checks before the
-// approval of the user.
+// the catalog key. For each plugin, the index gives its manifest, the SHA-256
+// of its zip, which Disled checks before it installs it, and the fingerprint
+// of its files, which the next check compares.
 
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,7 +23,7 @@ const plugins = pluginIds().map((id) => {
   const manifest = manifestOf(files);
   const bytes = zip(files);
   writeFileSync(join(dist, 'zips', `${id}-${manifest.version}.zip`), bytes);
-  return { manifest, size: bytes.length, sha256: sha256(bytes), fingerprint: fingerprint(files) };
+  return { manifest, sha256: sha256(bytes), fingerprint: fingerprint(files) };
 });
 writeFileSync(join(dist, 'index.json'), `${JSON.stringify({ schema: SCHEMA, plugins })}\n`);
 console.log(plugins.map(({ manifest }) => `${manifest.id} ${manifest.version}`).join('\n'));
